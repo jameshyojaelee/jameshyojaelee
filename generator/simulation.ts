@@ -90,6 +90,9 @@ export interface World {
 
 export const WIDTH = 900;
 export const HEIGHT = 340;
+export const RENDER_SCALE = 1.6;
+export const OUT_WIDTH = Math.round(WIDTH * RENDER_SCALE);   // 1440
+export const OUT_HEIGHT = Math.round(HEIGHT * RENDER_SCALE); // 544
 export const SIDEBAR_X = 616;
 
 const PERTURBATION_POOL = [

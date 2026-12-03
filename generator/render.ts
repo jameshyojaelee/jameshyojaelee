@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { formatRevDate } from './activity.js';
 import {
   HEIGHT,
+  OUT_HEIGHT,
+  OUT_WIDTH,
+  RENDER_SCALE,
   SIDEBAR_X,
   WIDTH,
   quadBezier,
@@ -204,7 +207,7 @@ function drawCrosshair(ctx: SKRSContext2D, x: number, y: number, size: number, c
 
 export function createRenderer(world: World): (frame: number) => Uint8ClampedArray {
   ensureFont();
-  const canvas = createCanvas(WIDTH, HEIGHT);
+  const canvas = createCanvas(OUT_WIDTH, OUT_HEIGHT);
   const ctx = canvas.getContext('2d');
   const revDate = formatRevDate(world.seed);
   const totalCells = world.residents.length + world.transports.length;
@@ -214,28 +217,11 @@ export function createRenderer(world: World): (frame: number) => Uint8ClampedArr
     const theta = u * Math.PI * 2;
     const { cells, counts, activeEvent, activeEventProgress } = sampleCells(world, frame);
 
-    // 1. Obsidian base canvas (matches jameshyojaelee.github.io #0a0a0a)
+    ctx.save();
+    ctx.scale(RENDER_SCALE, RENDER_SCALE);
+
+    // 1. Pure crisp obsidian base canvas (zero muddy background gradients)
     ctx.fillStyle = '#0a0a0a';
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-    // Subtle static ambient fluorescence washes (echoing personal site CSS;
-    // kept static so GIF delta-compression stays ultra-compact and flicker-free)
-    const g1 = ctx.createRadialGradient(170, 110, 10, 170, 110, 280);
-    g1.addColorStop(0, 'rgba(0, 255, 136, 0.085)');
-    g1.addColorStop(1, 'rgba(0, 255, 136, 0)');
-    ctx.fillStyle = g1;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-    const g2 = ctx.createRadialGradient(490, 150, 10, 490, 150, 260);
-    g2.addColorStop(0, 'rgba(255, 0, 128, 0.075)');
-    g2.addColorStop(1, 'rgba(255, 0, 128, 0)');
-    ctx.fillStyle = g2;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-    const g3 = ctx.createRadialGradient(260, 260, 10, 260, 260, 250);
-    g3.addColorStop(0, 'rgba(0, 128, 255, 0.075)');
-    g3.addColorStop(1, 'rgba(0, 128, 255, 0)');
-    ctx.fillStyle = g3;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
     // 2. Outer lab-instrument chassis
@@ -376,30 +362,23 @@ export function createRenderer(world: World): (frame: number) => Uint8ClampedArr
       ctx.restore();
     }
 
-    // 6. Attractor KDE density contours & labels
+    // 6. Attractor KDE density contours & labels (crisp translucent ellipses, no muddy haze)
     for (const cl of world.clusters) {
       const { r, g, b } = cl.color;
       const isSource = activeEvent?.fromCluster === cl.id;
       const isTarget = activeEvent?.toCluster === cl.id;
       const boost = isSource || isTarget ? 1.35 : 1.0;
 
-      // Soft basin glow
-      const basinGrad = ctx.createRadialGradient(cl.x, cl.y, 4, cl.x, cl.y, cl.rx * 1.25);
-      basinGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${(0.12 * boost).toFixed(3)})`);
-      basinGrad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-      ctx.fillStyle = basinGrad;
-      ctx.beginPath();
-      ctx.arc(cl.x, cl.y, cl.rx * 1.25, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Outer dashed contour
+      // Subtle flat-tinted basin fill + crisp dashed outer & solid inner contours
       ctx.save();
       ctx.translate(cl.x, cl.y);
       ctx.rotate(cl.angle);
       ctx.beginPath();
       ctx.ellipse(0, 0, cl.rx * 1.06, cl.ry * 1.06, 0, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(0.045 * boost).toFixed(3)})`;
+      ctx.fill();
       ctx.setLineDash([3, 4]);
-      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(0.22 * boost).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(0.26 * boost).toFixed(3)})`;
       ctx.lineWidth = 1;
       ctx.stroke();
 
@@ -407,13 +386,15 @@ export function createRenderer(world: World): (frame: number) => Uint8ClampedArr
       ctx.setLineDash([]);
       ctx.beginPath();
       ctx.ellipse(0, 0, cl.rx * 0.62, cl.ry * 0.62, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(0.15 * boost).toFixed(3)})`;
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(0.04 * boost).toFixed(3)})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(0.18 * boost).toFixed(3)})`;
       ctx.stroke();
       ctx.restore();
 
       // Cluster label
-      ctx.font = `500 9px ${FONT}`;
-      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.78)`;
+      ctx.font = `500 9.5px ${FONT}`;
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.85)`;
       ctx.textAlign = 'center';
       const labelY = cl.y < 180 ? cl.y - cl.ry - 10 : cl.y + cl.ry + 14;
       ctx.fillText(cl.name, cl.x, labelY);
@@ -505,10 +486,10 @@ export function createRenderer(world: World): (frame: number) => Uint8ClampedArr
         }
       }
 
-      // Soft outer fluorescence halo
-      ctx.fillStyle = `rgba(${c.r}, ${c.g}, ${c.b}, ${(c.alpha * (c.migrating ? 0.34 : 0.16)).toFixed(3)})`;
+      // Tight crisp halo
+      ctx.fillStyle = `rgba(${c.r}, ${c.g}, ${c.b}, ${(c.alpha * (c.migrating ? 0.30 : 0.14)).toFixed(3)})`;
       ctx.beginPath();
-      ctx.arc(c.x, c.y, c.radius * (c.migrating ? 2.5 : 1.9), 0, Math.PI * 2);
+      ctx.arc(c.x, c.y, c.radius * (c.migrating ? 2.1 : 1.55), 0, Math.PI * 2);
       ctx.fill();
 
       // Core cell body
@@ -788,7 +769,8 @@ export function createRenderer(world: World): (frame: number) => Uint8ClampedArr
     ctx.textAlign = 'right';
     ctx.fillText('LAST ACTIVE', oscX + oscW, oscY + oscH + 11);
 
-    const imgData = ctx.getImageData(0, 0, WIDTH, HEIGHT);
+    ctx.restore(); // end 2x Retina scale
+    const imgData = ctx.getImageData(0, 0, OUT_WIDTH, OUT_HEIGHT);
     return imgData.data;
   };
 }

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { DEFAULT_ACTIVITY, paceOf, parseActivity, type Activity } from './activity.js';
 import { encodeGif } from './gif.js';
 import { createRenderer } from './render.js';
-import { buildWorld, HEIGHT, WIDTH } from './simulation.js';
+import { buildWorld, OUT_HEIGHT, OUT_WIDTH } from './simulation.js';
 
 const USAGE =
   'usage: npm run render -- [--seed YYYYMMDD] [--fps N] [--seconds N] ' +
@@ -56,28 +56,28 @@ for (let f = 0; f < totalFrames; f++) {
   frames.push(render(f));
 }
 
-const bytes = encodeGif(frames, WIDTH, HEIGHT, fps);
+const bytes = encodeGif(frames, OUT_WIDTH, OUT_HEIGHT, fps);
 fs.writeFileSync(out, bytes);
 
 console.log(
-  `${out}: ${(bytes.length / 1024 / 1024).toFixed(2)} MB, ${totalFrames} frames @ ${fps}fps ` +
+  `${out}: ${(bytes.length / 1024 / 1024).toFixed(2)} MB, ${OUT_WIDTH}x${OUT_HEIGHT}, ${totalFrames} frames @ ${fps}fps ` +
     `(seed ${seed}, pace ${paceOf(activity)}) — ${((Date.now() - t0) / 1000).toFixed(1)}s`,
 );
 
 if (sheet) {
   const cols = 3;
   const rows = 2;
-  const scale = 0.65;
-  const sw = Math.round(WIDTH * scale);
-  const sh = Math.round(HEIGHT * scale);
+  const scale = 0.35;
+  const sw = Math.round(OUT_WIDTH * scale);
+  const sh = Math.round(OUT_HEIGHT * scale);
   const sc = createCanvas(sw * cols, sh * rows);
   const sctx = sc.getContext('2d');
-  const tmp = createCanvas(WIDTH, HEIGHT);
+  const tmp = createCanvas(OUT_WIDTH, OUT_HEIGHT);
   const tctx = tmp.getContext('2d');
 
   for (let i = 0; i < cols * rows; i++) {
     const f = Math.floor((i * totalFrames) / (cols * rows));
-    const img = tctx.createImageData(WIDTH, HEIGHT);
+    const img = tctx.createImageData(OUT_WIDTH, OUT_HEIGHT);
     img.data.set(frames[f]);
     tctx.putImageData(img, 0, 0);
     sctx.drawImage(tmp, (i % cols) * sw, Math.floor(i / cols) * sh, sw, sh);
