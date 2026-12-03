@@ -29,10 +29,16 @@ declare module 'gifenc' {
     format?: 'rgb565' | 'rgb444' | 'rgba4444',
   ): Uint8Array;
 
+  export function nearestColorIndex(
+    palette: number[][],
+    color: number[],
+  ): number;
+
   const gifenc: {
     GIFEncoder: typeof GIFEncoder;
     quantize: typeof quantize;
     applyPalette: typeof applyPalette;
+    nearestColorIndex: typeof nearestColorIndex;
   };
   export default gifenc;
 }

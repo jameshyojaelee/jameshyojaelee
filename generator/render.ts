@@ -149,26 +149,24 @@ function drawHelixTrack(
     }
   }
 
-  // Subtle CRISPR target-locus glow ring when perturbation fires
+  // Subtle CRISPR target-locus highlight (crisp vector ring + brackets, zero muddy radial blur)
   if (activeLocusFrac !== null && activeColor) {
     const ly = topY + activeLocusFrac * (botY - topY);
     const env = Math.sin(activeProgress * Math.PI);
-    const grad = ctx.createRadialGradient(hx, ly, 2, hx, ly, 24);
-    grad.addColorStop(0, `rgba(${activeColor.r}, ${activeColor.g}, ${activeColor.b}, ${(0.34 * env).toFixed(3)})`);
-    grad.addColorStop(1, `rgba(${activeColor.r}, ${activeColor.g}, ${activeColor.b}, 0)`);
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(hx, ly, 24, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Tiny bracket ticks marking the edit locus
-    ctx.strokeStyle = `rgba(${activeColor.r}, ${activeColor.g}, ${activeColor.b}, ${(0.72 * env).toFixed(3)})`;
+    ctx.strokeStyle = `rgba(${activeColor.r}, ${activeColor.g}, ${activeColor.b}, ${(0.45 * env).toFixed(3)})`;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(hx - amp - 5, ly - 5);
-    ctx.lineTo(hx - amp - 5, ly + 5);
-    ctx.moveTo(hx + amp + 5, ly - 5);
-    ctx.lineTo(hx + amp + 5, ly + 5);
+    ctx.ellipse(hx, ly, amp + 4, 6.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Crisp bracket ticks marking the edit locus
+    ctx.strokeStyle = `rgba(${activeColor.r}, ${activeColor.g}, ${activeColor.b}, ${(0.88 * env).toFixed(3)})`;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(hx - amp - 6, ly - 6);
+    ctx.lineTo(hx - amp - 6, ly + 6);
+    ctx.moveTo(hx + amp + 6, ly - 6);
+    ctx.lineTo(hx + amp + 6, ly + 6);
     ctx.stroke();
   }
 }
@@ -247,22 +245,22 @@ export function createRenderer(world: World): (frame: number) => Uint8ClampedArr
     drawCrosshair(ctx, pad + 10, HEIGHT - pad - 10, 3.5, '#333333');
     drawCrosshair(ctx, SIDEBAR_X - 10, HEIGHT - pad - 10, 3.5, '#333333');
 
-    // 3. Header bar
-    const pulseDot = 0.65 + 0.35 * Math.sin(theta * 4);
+    // 3. Header bar (crisp high-contrast Retina typography)
+    const pulseDot = 0.72 + 0.28 * Math.sin(theta * 4);
     ctx.fillStyle = `rgba(0, 255, 136, ${pulseDot.toFixed(2)})`;
     ctx.beginPath();
     ctx.arc(26, 27, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.font = `600 11.5px ${FONT}`;
-    ctx.fillStyle = '#ededed';
+    ctx.font = `600 12px ${FONT}`;
+    ctx.fillStyle = '#f5f5f5';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.fillText('JAMES LEE', 37, 27.5);
 
-    ctx.font = `400 10px ${FONT}`;
+    ctx.font = `400 10.5px ${FONT}`;
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#6f6f6f';
+    ctx.fillStyle = '#8e8e98';
     ctx.fillText(`NYGC · COLUMBIA  ·  ${revDate}`, WIDTH - 22, 27.5);
 
     // 4. Main Manifold Stage: coordinate grid & axes
@@ -362,23 +360,20 @@ export function createRenderer(world: World): (frame: number) => Uint8ClampedArr
       ctx.restore();
     }
 
-    // 6. Attractor KDE density contours & labels (crisp translucent ellipses, no muddy haze)
+    // 6. Attractor KDE density contours & labels (pure vector contours on pitch-black canvas)
     for (const cl of world.clusters) {
       const { r, g, b } = cl.color;
       const isSource = activeEvent?.fromCluster === cl.id;
       const isTarget = activeEvent?.toCluster === cl.id;
       const boost = isSource || isTarget ? 1.35 : 1.0;
 
-      // Subtle flat-tinted basin fill + crisp dashed outer & solid inner contours
       ctx.save();
       ctx.translate(cl.x, cl.y);
       ctx.rotate(cl.angle);
       ctx.beginPath();
       ctx.ellipse(0, 0, cl.rx * 1.06, cl.ry * 1.06, 0, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(0.045 * boost).toFixed(3)})`;
-      ctx.fill();
       ctx.setLineDash([3, 4]);
-      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(0.26 * boost).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(0.34 * boost).toFixed(3)})`;
       ctx.lineWidth = 1;
       ctx.stroke();
 
@@ -386,15 +381,13 @@ export function createRenderer(world: World): (frame: number) => Uint8ClampedArr
       ctx.setLineDash([]);
       ctx.beginPath();
       ctx.ellipse(0, 0, cl.rx * 0.62, cl.ry * 0.62, 0, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(0.04 * boost).toFixed(3)})`;
-      ctx.fill();
-      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(0.18 * boost).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(0.22 * boost).toFixed(3)})`;
       ctx.stroke();
       ctx.restore();
 
       // Cluster label
-      ctx.font = `500 9.5px ${FONT}`;
-      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.85)`;
+      ctx.font = `500 10px ${FONT}`;
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.92)`;
       ctx.textAlign = 'center';
       const labelY = cl.y < 180 ? cl.y - cl.ry - 10 : cl.y + cl.ry + 14;
       ctx.fillText(cl.name, cl.x, labelY);
