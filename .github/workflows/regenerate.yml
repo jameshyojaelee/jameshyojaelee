@@ -1,0 +1,63 @@
+name: regenerate banner
+
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: regenerate-banner
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - name: resolve seed and activity
+        id: seed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          QUERY='query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{weeks{contributionDays{date contributionCount contributionLevel}}}}}}'
+          if ! gh api graphql -F login=jameshyojaelee -f query="$QUERY" > calendar.json 2> calendar.err; then
+            echo "::error::contribution calendar query failed; leaving existing banner untouched"
+            cat calendar.err || true
+            exit 1
+          fi
+          if ! OUT=$(npx tsx generator/resolve-activity.ts calendar.json); then
+            echo "::error::could not parse contribution calendar; leaving existing banner untouched"
+            exit 1
+          fi
+          SEED=$(printf '%s\n' "$OUT" | sed -n 's/^seed=//p')
+          ACTIVITY=$(printf '%s\n' "$OUT" | sed -n 's/^activity=//p')
+          if ! [[ "$SEED" =~ ^[0-9]{8}$ ]] || ! [[ "$ACTIVITY" =~ ^[0-4](,[0-4]){13}$ ]]; then
+            echo "::error::invalid seed or activity output"
+            exit 1
+          fi
+          rm -f calendar.json calendar.err
+          echo "seed=$SEED" >> "$GITHUB_OUTPUT"
+          echo "activity=$ACTIVITY" >> "$GITHUB_OUTPUT"
+          echo "seed=$SEED activity=$ACTIVITY"
+      - name: render
+        env:
+          SEED: ${{ steps.seed.outputs.seed }}
+          ACTIVITY: ${{ steps.seed.outputs.activity }}
+        run: npm run render -- --seed "$SEED" --activity "$ACTIVITY" --out banner.gif
+      - name: commit if changed
+        run: |
+          if ! git diff --quiet banner.gif; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add banner.gif
+            git commit -m "chore: update banner @ $(date +%Y-%m-%d)"
+            git push
+          fi

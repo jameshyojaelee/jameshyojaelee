@@ -1,0 +1,23 @@
+{
+  "name": "jameshyojaelee",
+  "version": "1.0.0",
+  "description": "Living Perturbation Manifold banner for jameshyojaelee's GitHub profile",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "render": "tsx generator/main.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.73",
+    "gifenc": "^1.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.0"
+  }
+}
