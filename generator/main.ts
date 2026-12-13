@@ -2,8 +2,14 @@ import { createCanvas } from '@napi-rs/canvas';
 import fs from 'node:fs';
 import { DEFAULT_ACTIVITY, paceOf, parseActivity, type Activity } from './activity.js';
 import { encodeGif } from './gif.js';
-import { createRenderer } from './render.js';
-import { buildWorld, OUT_HEIGHT, OUT_WIDTH } from './simulation.js';
+import {
+  buildWorld,
+  createRenderer,
+  DEFAULT_FPS,
+  DEFAULT_SECONDS,
+  OUT_HEIGHT,
+  OUT_WIDTH,
+} from './render.js';
 
 const USAGE =
   'usage: npm run render -- [--seed YYYYMMDD] [--fps N] [--seconds N] ' +
@@ -30,9 +36,9 @@ function intArg(name: string, fallback: number): number {
   return n;
 }
 
-const seed = intArg('seed', 20261130);
-const fps = intArg('fps', 12);
-const seconds = intArg('seconds', 16);
+const seed = intArg('seed', 20261212);
+const fps = intArg('fps', DEFAULT_FPS);
+const seconds = intArg('seconds', DEFAULT_SECONDS);
 const out = arg('out', 'banner.gif')!;
 const sheet = arg('contact-sheet');
 
@@ -60,7 +66,8 @@ const bytes = encodeGif(frames, OUT_WIDTH, OUT_HEIGHT, fps);
 fs.writeFileSync(out, bytes);
 
 console.log(
-  `${out}: ${(bytes.length / 1024 / 1024).toFixed(2)} MB, ${OUT_WIDTH}x${OUT_HEIGHT}, ${totalFrames} frames @ ${fps}fps ` +
+  `${out}: ${(bytes.length / 1024 / 1024).toFixed(2)} MiB (${(bytes.length / 1e6).toFixed(2)} MB), ` +
+    `${OUT_WIDTH}x${OUT_HEIGHT}, ${totalFrames} frames @ ${fps}fps ` +
     `(seed ${seed}, pace ${paceOf(activity)}) — ${((Date.now() - t0) / 1000).toFixed(1)}s`,
 );
 

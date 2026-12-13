@@ -1,4 +1,4 @@
-[![Perturbation Manifold](banner.gif)](https://jameshyojaelee.github.io/)
+[![RNA Foundation Model Kinetics](banner.gif)](https://jameshyojaelee.github.io/)
 
 _Biomedical Engineering PhD student at Columbia University & New York Genome Center_
 
