@@ -8,4 +8,4 @@ _Biomedical Engineering PhD student at Columbia University & New York Genome Cen
 
 ### Open Science Infra
 
-Free, local-first, MIT-licensed alternatives to commercial scientific software ([openscienceinfra.com](https://openscienceinfra.com/) · [iPad & iPhone App](https://app.openscienceinfra.com/)).
+Free, local-first, MIT-licensed alternatives to commercial scientific software ([openscienceinfra.com](https://openscienceinfra.com/) · [Mobile & Tablet App](https://app.openscienceinfra.com/)).
